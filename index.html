@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Analysis</title>
+<style>
+:root{
+  --bg:#f8fafc;
+  --sidebar-bg:#ffffff;
+  --card-bg:#ffffff;
+  --border:#e2e8f0;
+  --text:#1e293b;
+  --text-secondary:#64748b;
+  --accent:#2563eb;
+  --accent-hover:#1d4ed8;
+  --accent-bg:#eff6ff;
+  --green:#16a34a;
+  --green-bg:#dcfce7;
+  --red:#dc2626;
+  --red-bg:#fee2e2;
+  --amber:#d97706;
+  --amber-bg:#fef3c7;
+  --radius:10px;
+  --shadow:0 1px 2px rgba(15,23,42,.04), 0 1px 3px rgba(15,23,42,.06);
+}
+[data-theme="dark"]{
+  --bg:#0f172a;
+  --sidebar-bg:#16213a;
+  --card-bg:#16213a;
+  --border:#2a3a58;
+  --text:#e6edf7;
+  --text-secondary:#93a4c3;
+  --accent:#3b82f6;
+  --accent-hover:#60a5fa;
+  --accent-bg:#132449;
+  --green:#4ade80;
+  --green-bg:#0f3323;
+  --red:#f87171;
+  --red-bg:#3a1418;
+  --amber:#fbbf24;
+  --amber-bg:#3a2a0e;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family: -apple-system, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  transition:background .2s ease,color .2s ease;
+}
+button{font-family:inherit;}
+a{text-decoration:none;color:inherit;}
+input,select{font-family:inherit;}
+
+/* ---------- Layout ---------- */
+#app{display:flex; min-height:100vh;}
+
+.topbar{
+  position:fixed; top:0; left:0; right:0; height:56px;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 20px; background:var(--sidebar-bg); border-bottom:1px solid var(--border);
+  z-index:30;
+}
+.topbar-left{display:flex; align-items:center; gap:12px;}
+.hamburger{
+  background:none;border:none;cursor:pointer;padding:6px;border-radius:8px;
+  display:flex;color:var(--text);
+}
+.hamburger:hover{background:var(--bg);}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;}
+.brand svg{color:var(--accent);}
+.theme-toggle{
+  display:flex;align-items:center;gap:6px;border:1px solid var(--border);
+  background:var(--card-bg);color:var(--text);padding:6px 12px;border-radius:8px;cursor:pointer;
+  font-size:13px;font-weight:500;
+}
+.theme-toggle:hover{border-color:var(--accent);}
+
+.sidebar{
+  position:fixed; top:56px; left:0; bottom:0; width:250px;
+  background:var(--sidebar-bg); border-right:1px solid var(--border);
+  padding:16px 12px; overflow-y:auto; z-index:20;
+  transform:translateX(-100%);
+  transition:transform .22s ease;
+  box-shadow:none;
+}
+.sidebar.open{
+  transform:translateX(0);
+  box-shadow:4px 0 24px rgba(0,0,0,.15);
+}
+.nav-link{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;
+  color:var(--text-secondary);font-size:14px;font-weight:500;cursor:pointer;margin-bottom:2px;
+}
+.nav-link svg{flex-shrink:0;width:18px;height:18px;}
+.nav-link:hover{background:var(--bg);color:var(--text);}
+.nav-link.active{background:var(--accent-bg);color:var(--accent);}
+.nav-divider{height:1px;background:var(--border);margin:12px 4px;}
+
+.howitworks{
+  margin-top:18px;border:1px solid var(--border);border-radius:10px;padding:14px;background:var(--bg);
+}
+.howitworks h4{margin:0 0 10px;font-size:13px;display:flex;align-items:center;gap:6px;}
+.howitworks ol{margin:0;padding:0;list-style:none;counter-reset:step;}
+.howitworks li{counter-increment:step;position:relative;padding-left:26px;font-size:12.5px;color:var(--text-secondary);margin-bottom:12px;line-height:1.4;}
+.howitworks li::before{
+  content:counter(step);position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;
+  background:var(--accent);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;
+}
+
+.main{
+  margin-top:56px;padding:28px 32px;width:100%;
+  min-height:calc(100vh - 56px);
+}
+.overlay{display:none;}
+.overlay.show{
+  display:block;position:fixed;inset:56px 0 0 0;background:rgba(0,0,0,.35);z-index:15;
+}
+
+@media (max-width:860px){
+  .main{padding:20px 16px;}
+}
+
+/* ---------- Common components ---------- */
+.page-header{margin-bottom:22px;}
+.page-header h1{margin:0 0 4px;font-size:24px;font-weight:700;}
+.page-header p{margin:0;color:var(--text-secondary);font-size:14px;}
+
+.card{
+  background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);
+}
+.btn{
+  border:1px solid var(--border);background:var(--card-bg);color:var(--text);
+  padding:9px 16px;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.btn:hover{border-color:var(--accent);color:var(--accent);}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+.btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:#fff;}
+.btn-danger{color:var(--red);}
+.btn-danger:hover{border-color:var(--red);color:var(--red);}
+.btn-sm{padding:6px 12px;font-size:12.5px;}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+
+.badge{
+  display:inline-flex;align-items:center;justify-content:center;padding:3px 9px;border-radius:6px;
+  font-size:11.5px;font-weight:700;letter-spacing:.2px;color:#fff;
+}
+.pill{padding:2px 8px;border-radius:20px;font-size:11.5px;font-weight:600;}
+.pill-green{background:var(--green-bg);color:var(--green);}
+.pill-red{background:var(--red-bg);color:var(--red);}
+
+.up{color:var(--green);font-weight:600;}
+.down{color:var(--red);font-weight:600;}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:22px;}
+.stat-card{padding:18px 20px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.stat-card .label{font-size:13px;color:var(--text-secondary);margin-bottom:8px;}
+.stat-card .value{font-size:22px;font-weight:700;}
+.stat-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13.5px;}
+th{
+  text-align:left;padding:12px 14px;color:var(--text-secondary);font-weight:600;font-size:12px;
+  text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border);white-space:nowrap;
+}
+td{padding:12px 14px;border-bottom:1px solid var(--border);white-space:nowrap;}
+tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--bg);}
+
+.empty-state{padding:60px 20px;text-align:center;color:var(--text-secondary);}
+.empty-state svg{margin-bottom:14px;color:var(--text-secondary);opacity:.5;}
+.empty-state h3{color:var(--text);margin:0 0 6px;}
+
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;}
+.field .hint{font-size:12px;color:var(--text-secondary);margin-top:5px;}
+.input, select.input{
+  width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);
+  color:var(--text);font-size:14px;
+}
+.input:focus, select.input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);}
+.input-prefix{display:flex;align-items:center;border:1px solid var(--border);border-radius:8px;background:var(--bg);overflow:hidden;}
+.input-prefix span{padding:9px 10px;color:var(--text-secondary);font-size:14px;border-right:1px solid var(--border);}
+.input-prefix input{border:none;background:transparent;padding:9px 12px;width:100%;color:var(--text);font-size:14px;}
+.input-prefix input:focus{outline:none;}
+
+.section-title{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin-bottom:16px;}
+.step-num{
+  width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+
+.analysis-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;}
+@media(max-width:1100px){.analysis-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.analysis-grid{grid-template-columns:1fr;}}
+.analysis-option{
+  border:1.5px solid var(--border);border-radius:10px;padding:16px;cursor:pointer;position:relative;background:var(--card-bg);
+}
+.analysis-option:hover{border-color:var(--accent);}
+.analysis-option.selected{border-color:var(--accent);background:var(--accent-bg);}
+.analysis-option .opt-icon{
+  width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;
+}
+.analysis-option h4{margin:0 0 6px;font-size:14.5px;}
+.analysis-option p{margin:0;font-size:12.5px;color:var(--text-secondary);line-height:1.45;}
+.analysis-option .best-for{font-size:11.5px;color:var(--accent);font-weight:600;margin-top:8px;display:block;}
+.radio-dot{
+  position:absolute;top:14px;right:14px;width:18px;height:18px;border-radius:50%;border:2px solid var(--border);
+}
+.analysis-option.selected .radio-dot{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px var(--card-bg);}
+
+.workspace-cols{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start;}
+@media(max-width:960px){.workspace-cols{grid-template-columns:1fr;}}
+
+.tip-box{
+  display:flex;gap:10px;background:var(--accent-bg);border:1px solid var(--border);border-radius:8px;
+  padding:12px 14px;font-size:13px;color:var(--text);margin-top:16px;align-items:flex-start;
+}
+.note-box{
+  display:flex;gap:10px;background:var(--amber-bg);border:1px solid var(--border);border-radius:8px;
+  padding:12px 14px;font-size:13px;margin-top:18px;align-items:flex-start;color:var(--text);
+}
+.loss-banner{
+  display:flex;align-items:center;gap:8px;background:var(--red-bg);color:var(--red);padding:10px 14px;
+  border-radius:8px;font-size:13.5px;font-weight:600;margin-top:14px;
+}
+.gain-banner{
+  display:flex;align-items:center;gap:8px;background:var(--green-bg);color:var(--green);padding:10px 14px;
+  border-radius:8px;font-size:13.5px;font-weight:600;margin-top:14px;
+}
+
+.kv-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.kv-grid .kv{padding:2px 0;}
+.kv .k{font-size:12.5px;color:var(--text-secondary);margin-bottom:4px;}
+.kv .v{font-size:16px;font-weight:700;}
+
+.menu-wrap{position:relative;display:inline-block;}
+.kebab{background:none;border:none;cursor:pointer;color:var(--text-secondary);padding:6px;border-radius:6px;}
+.kebab:hover{background:var(--bg);}
+.dropdown{
+  position:absolute;right:0;top:32px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;
+  box-shadow:var(--shadow);min-width:120px;z-index:10;overflow:hidden;
+}
+.dropdown button{
+  display:block;width:100%;text-align:left;padding:9px 14px;background:none;border:none;font-size:13px;
+  color:var(--text);cursor:pointer;
+}
+.dropdown button:hover{background:var(--bg);}
+.dropdown button.danger{color:var(--red);}
+
+.recommended-row{background:var(--accent-bg) !important;}
+.recommended-tag{
+  font-size:10.5px;font-weight:700;color:var(--accent);background:var(--card-bg);border:1px solid var(--accent);
+  padding:1px 7px;border-radius:5px;margin-right:6px;
+}
+
+.scenario-list{display:flex;flex-direction:column;gap:10px;margin-bottom:12px;}
+.scenario-row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;}
+.scenario-row .field{margin-bottom:0;}
+.remove-row{background:none;border:1px solid var(--border);color:var(--red);border-radius:8px;padding:9px 10px;cursor:pointer;height:38px;}
+.remove-row:hover{border-color:var(--red);}
+
+footer.appfooter{text-align:center;color:var(--text-secondary);font-size:12px;padding:26px 0 8px;}
+
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);
+  padding:11px 20px;border-radius:8px;font-size:13.5px;font-weight:600;z-index:100;box-shadow:0 6px 24px rgba(0,0,0,.2);
+  opacity:0;pointer-events:none;transition:opacity .2s ease, transform .2s ease;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+
+.about-card{padding:26px;max-width:720px;}
+.about-card h2{margin-top:0;}
+.about-card ul{padding-left:20px;color:var(--text-secondary);font-size:14px;line-height:1.7;}
+
+.import-export-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+@media(max-width:760px){.import-export-grid{grid-template-columns:1fr;}}
+.ie-card{padding:22px;}
+.ie-card h3{margin:0 0 8px;font-size:15px;}
+.ie-card p{color:var(--text-secondary);font-size:13px;margin:0 0 16px;}
+
+.settings-row{
+  display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--border);
+  gap:20px;flex-wrap:wrap;
+}
+.settings-row:last-child{border-bottom:none;}
+.settings-row .desc h4{margin:0 0 4px;font-size:14px;}
+.settings-row .desc p{margin:0;font-size:12.5px;color:var(--text-secondary);}
+.seg-control{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.seg-control button{
+  background:var(--card-bg);border:none;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-secondary);
+  border-right:1px solid var(--border);
+}
+.seg-control button:last-child{border-right:none;}
+.seg-control button.active{background:var(--accent);color:#fff;}
+
+.hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <button class="hamburger" id="hamburgerBtn" aria-label="Toggle menu">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 6"/><polyline points="14 6 21 6 21 13"/></svg>
+      Stock Analysis
+    </div>
+  </div>
+  <button class="theme-toggle" id="themeToggle"></button>
+</div>
+
+<div class="overlay" id="overlay"></div>
+
+<div class="sidebar" id="sidebar">
+  <div class="nav-link" data-view="dashboard"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9.5 12 3l9 6.5V21H3z"/><path d="M9 21v-6h6v6"/></svg>Dashboard</div>
+  <div class="nav-link" data-view="portfolio"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Portfolio</div>
+  <div class="nav-link" data-view="add"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Holding</div>
+  <div class="nav-divider"></div>
+  <div class="nav-link" data-view="importexport"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Import / Export</div>
+  <div class="nav-link" data-view="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.6 1z"/></svg>Settings</div>
+  <div class="nav-link" data-view="about"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>About</div>
+
+  <div class="howitworks">
+    <h4>💡 How it works</h4>
+    <ol>
+      <li>Add your holdings with shares, average price and current market price.</li>
+      <li>Click 'Analyze' to open the analysis workspace.</li>
+      <li>Choose the analysis type that fits your goal.</li>
+      <li>Enter the required information and get instant suggestions.</li>
+    </ol>
+  </div>
+</div>
+
+<div class="main" id="main"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================= STATE & STORAGE ============================= */
+const STORAGE_KEY = 'stockapp_portfolio_v1';
+const SETTINGS_KEY = 'stockapp_settings_v1';
+
+const defaultSettings = { theme:'light', currency:'EUR' };
+const currencySymbols = { EUR:'€', USD:'$', GBP:'£' };
+
+let holdings = loadHoldings();
+let settings = loadSettings();
+let state = {
+  view: 'dashboard',
+  analyzingId: null,
+  analysisType: null,
+  scenarioRows: [{price:'', shares:''},{price:'', shares:''}],
+  editingId: null
+};
+
+function loadHoldings(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : sampleData();
+  }catch(e){ return sampleData(); }
+}
+function saveHoldings(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(holdings));
+}
+function loadSettings(){
+  try{
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    return raw ? Object.assign({}, defaultSettings, JSON.parse(raw)) : Object.assign({}, defaultSettings);
+  }catch(e){ return Object.assign({}, defaultSettings); }
+}
+function saveSettings(){
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+function sampleData(){
+  return [
+    { id: uid(), symbol:'TSLA', name:'Tesla, Inc.', currentPrice:125.00, shares:52, avgBuyPrice:133.93 },
+    { id: uid(), symbol:'VWCE', name:'Vanguard FTSE All-World UCITS ETF', currentPrice:105.24, shares:125, avgBuyPrice:96.80 },
+    { id: uid(), symbol:'IWDA', name:'iShares Core MSCI World UCITS ETF', currentPrice:82.71, shares:150, avgBuyPrice:77.35 },
+  ];
+}
+function uid(){ return 'h_' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+
+/* ============================= HELPERS ============================= */
+function fmtMoney(v){
+  const sym = currencySymbols[settings.currency] || '€';
+  if(v===null || v===undefined || isNaN(v)) return sym+'0.00';
+  const neg = v < 0;
+  const abs = Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+  return (neg?'-':'') + sym + abs;
+}
+function fmtPct(v){
+  if(v===null||v===undefined||isNaN(v)) return '0.00%';
+  return (v>=0?'+':'') + v.toFixed(2) + '%';
+}
+function pctClass(v){ return v >= 0 ? 'up' : 'down'; }
+
+function calcHoldingMetrics(h){
+  const invested = h.shares * h.avgBuyPrice;
+  const currentValue = h.shares * h.currentPrice;
+  const pl = currentValue - invested;
+  const returnPct = invested !== 0 ? (pl/invested)*100 : 0;
+  const breakeven = h.avgBuyPrice;
+  return { invested, currentValue, pl, returnPct, breakeven };
+}
+
+function computeMetrics(h, buyPrice, buyShares){
+  buyPrice = Number(buyPrice)||0;
+  buyShares = Number(buyShares)||0;
+  const investment = buyPrice * buyShares;
+  const newTotalShares = h.shares + buyShares;
+  const newInvested = (h.shares * h.avgBuyPrice) + investment;
+  const newAvgPrice = newTotalShares > 0 ? newInvested/newTotalShares : 0;
+  const improvementPct = h.avgBuyPrice > 0 ? ((h.avgBuyPrice - newAvgPrice)/h.avgBuyPrice)*100 : 0;
+  const newReturnPct = newAvgPrice > 0 ? ((h.currentPrice - newAvgPrice)/newAvgPrice)*100 : 0;
+  return { investment, newTotalShares, newAvgPrice, improvementPct, newReturnPct, newBreakeven:newAvgPrice };
+}
+
+const badgeColors = ['#7c3aed','#2563eb','#0d9488','#dc2626','#b45309','#0891b2','#c026d3','#65a30d'];
+function badgeColorFor(sym){
+  let h=0; for(let i=0;i<sym.length;i++){ h = sym.charCodeAt(i) + ((h<<5)-h); }
+  return badgeColors[Math.abs(h) % badgeColors.length];
+}
+
+let _pdfLibsPromise = null;
+function loadScript(src){
+  return new Promise((resolve, reject)=>{
+    const s = document.createElement('script');
+    s.src = src; s.onload = resolve; s.onerror = ()=> reject(new Error('Failed to load '+src));
+    document.head.appendChild(s);
+  });
+}
+function loadPdfLibs(){
+  if(_pdfLibsPromise) return _pdfLibsPromise;
+  _pdfLibsPromise = (async ()=>{
+    if(!window.html2canvas){
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    }
+    if(!window.jspdf){
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    }
+  })();
+  return _pdfLibsPromise;
+}
+async function downloadElementAsPDF(el, filename, btn){
+  if(!el){ showToast('Nothing to export yet'); return; }
+  const originalLabel = btn ? btn.innerHTML : null;
+  if(btn){ btn.disabled = true; btn.innerHTML = 'Preparing…'; }
+  try{
+    await loadPdfLibs();
+    const bg = getComputedStyle(document.body).getPropertyValue('--card-bg') || '#ffffff';
+    const canvas = await window.html2canvas(el, { backgroundColor: bg.trim() || '#ffffff', scale: 2, useCORS:true });
+    const imgData = canvas.toDataURL('image/png');
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p', 'pt', 'a4');
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const imgWidth = pageWidth;
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+    let heightLeft = imgHeight;
+    let position = 0;
+    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+    heightLeft -= pageHeight;
+    while(heightLeft > 0){
+      position = heightLeft - imgHeight;
+      pdf.addPage();
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+    }
+    pdf.save(filename);
+    showToast('PDF downloaded');
+  }catch(err){
+    console.error(err);
+    showToast('Could not generate PDF — check your connection');
+  }finally{
+    if(btn){ btn.disabled = false; btn.innerHTML = originalLabel; }
+  }
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=> t.classList.remove('show'), 2200);
+}
+
+function icon(name){
+  const icons = {
+    invest:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>',
+    value:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 17 9 11 13 15 21 6"/><polyline points="14 6 21 6 21 13"/></svg>',
+    returnDown:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 17 15 11 11 15 3 7"/><polyline points="10 7 3 7 3 14"/></svg>',
+    pct:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>',
+  };
+  return icons[name]||'';
+}
+
+/* ============================= ROUTER ============================= */
+function navigate(view){
+  state.view = view;
+  if(view !== 'dashboard'){ state.analyzingId = null; state.analysisType = null; }
+  document.querySelectorAll('.nav-link').forEach(el=>{
+    el.classList.toggle('active', el.dataset.view === view);
+  });
+  render();
+  closeSidebarMobile();
+  window.scrollTo({top:0, behavior:'instant'});
+}
+
+document.querySelectorAll('.nav-link').forEach(el=>{
+  el.addEventListener('click', ()=> navigate(el.dataset.view));
+});
+
+function closeSidebarMobile(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+document.getElementById('hamburgerBtn').addEventListener('click', ()=>{
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+});
+document.getElementById('overlay').addEventListener('click', closeSidebarMobile);
+
+/* ============================= THEME ============================= */
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', settings.theme);
+  const btn = document.getElementById('themeToggle');
+  btn.innerHTML = settings.theme === 'light'
+    ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.2" y1="4.2" x2="5.6" y2="5.6"/><line x1="18.4" y1="18.4" x2="19.8" y2="19.8"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.2" y1="19.8" x2="5.6" y2="18.4"/><line x1="18.4" y1="5.6" x2="19.8" y2="4.2"/></svg> Light'
+    : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg> Dark';
+}
+document.getElementById('themeToggle').addEventListener('click', ()=>{
+  settings.theme = settings.theme === 'light' ? 'dark' : 'light';
+  saveSettings();
+  applyTheme();
+});
+
+/* ============================= RENDER ROOT ============================= */
+function render(){
+  const main = document.getElementById('main');
+  if(state.view === 'dashboard') main.innerHTML = renderDashboard();
+  else if(state.view === 'portfolio') main.innerHTML = renderPortfolio();
+  else if(state.view === 'add') main.innerHTML = renderAddEdit();
+  else if(state.view === 'importexport') main.innerHTML = renderImportExport();
+  else if(state.view === 'settings') main.innerHTML = renderSettings();
+  else if(state.view === 'about') main.innerHTML = renderAbout();
+  attachHandlers();
+}
+
+/* ============================= DASHBOARD ============================= */
+function portfolioTotals(){
+  let invested=0, currentValue=0;
+  holdings.forEach(h=>{ const m = calcHoldingMetrics(h); invested += m.invested; currentValue += m.currentValue; });
+  const pl = currentValue - invested;
+  const pct = invested !== 0 ? (pl/invested)*100 : 0;
+  return { invested, currentValue, pl, pct };
+}
+
+function renderDashboard(){
+  const t = portfolioTotals();
+  let html = `
+  <div class="page-header">
+    <h1>Dashboard</h1>
+    <p>Overview of your portfolio performance.</p>
+  </div>
+  <div class="stats-grid">
+    <div class="card stat-card">
+      <div><div class="label">Total Invested</div><div class="value">${fmtMoney(t.invested)}</div></div>
+      <div class="stat-icon" style="background:var(--accent-bg);color:var(--accent);">${icon('invest')}</div>
+    </div>
+    <div class="card stat-card">
+      <div><div class="label">Current Value</div><div class="value">${fmtMoney(t.currentValue)}</div></div>
+      <div class="stat-icon" style="background:var(--green-bg);color:var(--green);">${icon('value')}</div>
+    </div>
+    <div class="card stat-card">
+      <div><div class="label">Total Return</div><div class="value ${pctClass(t.pl)}">${fmtMoney(t.pl)}</div></div>
+      <div class="stat-icon" style="background:${t.pl>=0?'var(--green-bg)':'var(--red-bg)'};color:${t.pl>=0?'var(--green)':'var(--red)'};">${icon('returnDown')}</div>
+    </div>
+    <div class="card stat-card">
+      <div><div class="label">Return %</div><div class="value ${pctClass(t.pct)}">${fmtPct(t.pct)}</div></div>
+      <div class="stat-icon" style="background:${t.pct>=0?'var(--green-bg)':'var(--red-bg)'};color:${t.pct>=0?'var(--green)':'var(--red)'};">${icon('pct')}</div>
+    </div>
+  </div>
+  <div class="card">
+    ${renderHoldingsTable(true)}
+  </div>`;
+
+  if(state.analyzingId){
+    const h = holdings.find(x=>x.id===state.analyzingId);
+    if(h) html += renderAnalysisWorkspace(h);
+  }
+  html += `<footer class="appfooter">All values in ${settings.currency} · Data stored locally in your browser</footer>`;
+  return html;
+}
+
+function renderHoldingsTable(showAnalyze){
+  if(holdings.length===0){
+    return `<div class="empty-state">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      <h3>No holdings yet</h3>
+      <p>Add your first stock or ETF to start tracking performance.</p>
+      <div style="margin-top:16px;"><button class="btn btn-primary" data-nav="add">+ Add Holding</button></div>
+    </div>`;
+  }
+  let rows = holdings.map(h=>{
+    const m = calcHoldingMetrics(h);
+    return `
+    <tr>
+      <td><span class="badge" style="background:${badgeColorFor(h.symbol)};">${h.symbol}</span></td>
+      <td>${h.name || ''}</td>
+      <td>${fmtMoney(h.currentPrice)}</td>
+      <td>${fmtMoney(h.avgBuyPrice)}</td>
+      <td>${h.shares}</td>
+      <td class="${pctClass(m.returnPct)}">${fmtPct(m.returnPct)}</td>
+      <td>${fmtMoney(m.invested)}</td>
+      <td>${fmtMoney(m.currentValue)}</td>
+      <td class="${pctClass(m.pl)}">${fmtMoney(m.pl)}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${showAnalyze ? `<button class="btn btn-sm btn-primary" data-analyze="${h.id}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg> Analyze</button>`:''}
+          <div class="menu-wrap">
+            <button class="kebab" data-menu="${h.id}">⋮</button>
+            <div class="dropdown hidden" id="menu-${h.id}">
+              <button data-edit="${h.id}">Edit</button>
+              <button class="danger" data-delete="${h.id}">Delete</button>
+            </div>
+          </div>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+  return `
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>Symbol</th><th>Name</th><th>Current Price</th><th>Avg Buy Price</th><th>Shares</th>
+      <th>Return %</th><th>Invested</th><th>Current Value</th><th>P/L</th><th>Actions</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+  </div>
+  <div style="padding:12px 16px;display:flex;justify-content:space-between;color:var(--text-secondary);font-size:12.5px;">
+    <span>${holdings.length} holding${holdings.length===1?'':'s'}</span>
+    <span>Prices entered manually</span>
+  </div>`;
+}
+
+/* ============================= PORTFOLIO PAGE ============================= */
+function renderPortfolio(){
+  return `
+  <div class="page-header">
+    <h1>Portfolio</h1>
+    <p>Manage all your holdings in one place.</p>
+  </div>
+  <div class="card">${renderHoldingsTable(true)}</div>`;
+}
+
+/* ============================= ADD / EDIT ============================= */
+function renderAddEdit(){
+  const editing = state.editingId ? holdings.find(h=>h.id===state.editingId) : null;
+  const h = editing || { symbol:'', name:'', currentPrice:'', shares:'', avgBuyPrice:'' };
+  return `
+  <div class="page-header">
+    <h1>${editing? 'Edit Holding' : 'Add Holding'}</h1>
+    <p>${editing? 'Update the details of this position.' : 'Enter the details of a stock or ETF to start tracking it.'}</p>
+  </div>
+  <div class="card" style="padding:24px;max-width:720px;">
+    <form id="holdingForm">
+      <div class="form-grid">
+        <div class="field">
+          <label>Symbol</label>
+          <input class="input" name="symbol" placeholder="e.g. TSLA" value="${h.symbol}" required maxlength="10" style="text-transform:uppercase;">
+        </div>
+        <div class="field">
+          <label>Name</label>
+          <input class="input" name="name" placeholder="e.g. Tesla, Inc." value="${h.name}">
+        </div>
+        <div class="field">
+          <label>Shares Owned</label>
+          <input class="input" type="number" step="any" min="0" name="shares" placeholder="0" value="${h.shares}" required>
+        </div>
+        <div class="field">
+          <label>Average Buy Price</label>
+          <div class="input-prefix"><span>${currencySymbols[settings.currency]}</span><input type="number" step="any" min="0" name="avgBuyPrice" placeholder="0.00" value="${h.avgBuyPrice}" required></div>
+        </div>
+        <div class="field">
+          <label>Current Market Price</label>
+          <div class="input-prefix"><span>${currencySymbols[settings.currency]}</span><input type="number" step="any" min="0" name="currentPrice" placeholder="0.00" value="${h.currentPrice}" required></div>
+        </div>
+      </div>
+      <div class="tip-box">💡 <div>Return %, invested amount, current value, P/L and break-even price are calculated automatically from these fields.</div></div>
+      <div style="margin-top:22px;display:flex;gap:10px;">
+        <button type="submit" class="btn btn-primary">${editing? 'Save Changes':'Add Holding'}</button>
+        <button type="button" class="btn" data-nav="${editing?'portfolio':'dashboard'}">Cancel</button>
+      </div>
+    </form>
+  </div>`;
+}
+
+/* ============================= ANALYSIS WORKSPACE ============================= */
+function renderAnalysisWorkspace(h){
+  const m = calcHoldingMetrics(h);
+  const options = [
+    {key:'averagedown', title:'Average Down', desc:"I know the price I want to buy at. Show me different quantities and their impact.", best:'Best for exploring options', color:'var(--accent)', bg:'var(--accent-bg)',
+      iconSvg:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>'},
+    {key:'fixedbudget', title:'Fixed Budget', desc:"I know how much I want to invest. Show me how many shares I can buy and the new average.", best:'Best for budget planning', color:'var(--green)', bg:'var(--green-bg)',
+      iconSvg:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M9 9.5a2.5 2.5 0 0 1 2.5-1.5h1a2.5 2.5 0 0 1 0 5h-1a2.5 2.5 0 0 0 0 5h1a2.5 2.5 0 0 0 2.5-1.5"/></svg>'},
+    {key:'targetaverage', title:'Target Average', desc:"I want to reach a specific average price. Tell me how many shares I need to buy and the cost.", best:'Best for goal setting', color:'#9333ea', bg:'#f3e8ff',
+      iconSvg:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.6" fill="currentColor"/></svg>'},
+    {key:'opportunity', title:'Opportunity Planner', desc:"Show me multiple investment scenarios so I can compare different possibilities.", best:'Best for comparing scenarios', color:'var(--amber)', bg:'var(--amber-bg)',
+      iconSvg:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>'},
+  ];
+
+  const optionCards = options.map(o=>`
+    <div class="analysis-option ${state.analysisType===o.key?'selected':''}" data-analysistype="${o.key}">
+      <div class="radio-dot"></div>
+      <div class="opt-icon" style="background:${o.bg};color:${o.color};">${o.iconSvg}</div>
+      <h4>${o.title}</h4>
+      <p>${o.desc}</p>
+      <span class="best-for">${o.best}</span>
+    </div>`).join('');
+
+  let step2and3 = '';
+  if(state.analysisType){
+    step2and3 = renderAnalysisSteps(h, m, state.analysisType);
+  }
+
+  return `
+  <div class="card" style="padding:22px;margin-top:22px;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
+      <button class="btn btn-sm" data-nav-close-analysis="1">← Back to Dashboard</button>
+      <h2 style="margin:0;font-size:17px;">Analyze Position: ${h.name || h.symbol} <span class="badge" style="background:${badgeColorFor(h.symbol)};">${h.symbol}</span></h2>
+    </div>
+    <div class="workspace-cols">
+      <div class="card" style="padding:18px;">
+        <div class="section-title" style="margin-bottom:14px;">Current Position Summary</div>
+        <div class="kv-grid">
+          <div class="kv"><div class="k">Shares Owned</div><div class="v">${h.shares}</div></div>
+          <div class="kv"><div class="k">Average Buy Price</div><div class="v">${fmtMoney(h.avgBuyPrice)}</div></div>
+          <div class="kv"><div class="k">Current Price</div><div class="v">${fmtMoney(h.currentPrice)}</div></div>
+          <div class="kv"><div class="k">Current Return %</div><div class="v ${pctClass(m.returnPct)}">${fmtPct(m.returnPct)}</div></div>
+          <div class="kv"><div class="k">Total Invested</div><div class="v">${fmtMoney(m.invested)}</div></div>
+          <div class="kv"><div class="k">Current Value</div><div class="v">${fmtMoney(m.currentValue)}</div></div>
+          <div class="kv"><div class="k">P/L</div><div class="v ${pctClass(m.pl)}">${fmtMoney(m.pl)}</div></div>
+          <div class="kv"><div class="k">Break-even Price</div><div class="v">${fmtMoney(m.breakeven)}</div></div>
+        </div>
+        ${m.pl < 0 ? `<div class="loss-banner">📉 You are currently at a loss.</div>` : `<div class="gain-banner">📈 You are currently in profit.</div>`}
+      </div>
+      <div>
+        <div class="section-title"><span class="step-num">1</span> Choose an Analysis Type</div>
+        <p style="color:var(--text-secondary);font-size:13px;margin:-8px 0 14px 34px;">Choose what you want to find out.</p>
+        <div class="analysis-grid">${optionCards}</div>
+        <div class="tip-box">💡 <div>All calculations are based on your current shares (${h.shares}) and average price (${fmtMoney(h.avgBuyPrice)}).</div></div>
+      </div>
+    </div>
+    ${step2and3}
+  </div>`;
+}
+
+function renderAnalysisSteps(h, m, type){
+  if(type==='averagedown') return renderAverageDown(h, m);
+  if(type==='fixedbudget') return renderFixedBudget(h, m);
+  if(type==='targetaverage') return renderTargetAverage(h, m);
+  if(type==='opportunity') return renderOpportunity(h, m);
+  return '';
+}
+
+/* ---- Average Down ---- */
+function renderAverageDown(h, m){
+  const targetPrice = state.adTargetPrice !== undefined ? state.adTargetPrice : h.currentPrice;
+  const step = state.adStep !== undefined ? state.adStep : 10;
+  const results = state.adResults;
+
+  let resultsHtml = '';
+  if(results){
+    const rows = results.rows.map((r,i)=>`
+      <tr class="${i===results.recommendedIdx?'recommended-row':''}">
+        <td>${i===results.recommendedIdx?'<span class="recommended-tag">Recommended</span>':''}${r.buyShares}</td>
+        <td>${fmtMoney(r.investment)}</td>
+        <td>${r.newTotalShares}</td>
+        <td>${fmtMoney(r.newAvgPrice)}</td>
+        <td class="up">${r.improvementPct.toFixed(2)}%</td>
+        <td class="${pctClass(r.newReturnPct)}">${fmtPct(r.newReturnPct)}</td>
+        <td>${fmtMoney(r.newBreakeven)}</td>
+      </tr>`).join('');
+    const rec = results.rows[results.recommendedIdx];
+    const last = results.rows[results.rows.length-1];
+    resultsHtml = `
+    <div style="margin-top:24px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+        <div class="section-title" style="margin:0;"><span class="step-num">3</span> Analysis Results – Average Down at ${fmtMoney(results.targetPrice)}
+          <span class="pill ${results.targetPrice < h.currentPrice ? 'pill-green':'pill-red'}">${results.targetPrice < h.currentPrice ? 'Below Current Price':'Above Current Price'}</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm" data-download-pdf="adResultsCard" data-pdfname="average-down-${h.symbol}.pdf">⬇ Download PDF</button>
+        </div>
+      </div>
+      <div id="adResultsCard" class="card" style="padding:18px;">
+      <div class="analysis-grid" style="margin-bottom:18px;">
+        <div class="card" style="padding:14px;"><div class="label" style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">Recommended Option</div><div style="font-weight:700;font-size:16px;">${rec.buyShares} shares</div></div>
+        <div class="card" style="padding:14px;"><div class="label" style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">Max Investment</div><div style="font-weight:700;font-size:16px;">${fmtMoney(last.investment)}</div></div>
+        <div class="card" style="padding:14px;"><div class="label" style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">Lowest New Average</div><div style="font-weight:700;font-size:16px;">${fmtMoney(last.newAvgPrice)}</div></div>
+        <div class="card" style="padding:14px;"><div class="label" style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">Max Improvement</div><div style="font-weight:700;font-size:16px;color:var(--green);">${last.improvementPct.toFixed(2)}%</div></div>
+      </div>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Buy Shares</th><th>Investment</th><th>New Total Shares</th><th>New Average Price</th><th>Improvement (vs Current Avg)</th><th>New Return %</th><th>Break-even Price</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      </div>
+      <div class="tip-box">ℹ️ <div>New Return % is calculated using the current market price (${fmtMoney(h.currentPrice)}). Returns will change as the market price moves.</div></div>
+      </div>
+    </div>`;
+  }
+
+  return `
+  <div class="workspace-cols" style="margin-top:24px;">
+    <div class="card" style="padding:18px;">
+      <div class="section-title"><span class="step-num">2</span> Enter Details for Average Down</div>
+      <form id="adForm">
+        <div class="field" style="margin-bottom:16px;">
+          <label>Target Buy Price</label>
+          <div class="input-prefix"><span>${currencySymbols[settings.currency]}</span><input class="input" type="number" step="any" min="0" name="targetPrice" value="${targetPrice}" required></div>
+          <div class="hint">The price at which you plan to buy more shares.</div>
+        </div>
+        <div class="field" style="margin-bottom:18px;">
+          <label>Quantity Step</label>
+          <select class="input" name="step">
+            ${[1,5,10,25,50,100].map(s=>`<option value="${s}" ${Number(step)===s?'selected':''}>${s} Shares</option>`).join('')}
+          </select>
+          <div class="hint">Sets the interval for quantity suggestions.</div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">📈 Generate Analysis</button>
+      </form>
+      ${(()=>{ const diffPct = h.currentPrice? ((h.currentPrice-targetPrice)/h.currentPrice*100):0;
+        const dir = diffPct>=0?'below':'above';
+        return `<div class="tip-box">Buying at ${fmtMoney(targetPrice)} is <b>${Math.abs(diffPct).toFixed(2)}%</b> ${dir} your current market price.</div>`; })()}
+    </div>
+    <div>${resultsHtml || `<div class="card"><div class="empty-state"><p>Enter details and generate an analysis to see suggestions.</p></div></div>`}</div>
+  </div>
+  <div class="note-box">⭐ Note: This analysis is for informational purposes only and not financial advice. Always do your own research before investing.</div>`;
+}
+
+/* ---- Fixed Budget ---- */
+function renderFixedBudget(h, m){
+  const budget = state.fbBudget !== undefined ? state.fbBudget : 1000;
+  const buyPrice = state.fbPrice !== undefined ? state.fbPrice : h.currentPrice;
+  const results = state.fbResults;
+
+  let resultsHtml='';
+  if(results){
+    const r = results.main;
+    const scenarioRows = results.scenarios.map(s=>`
+      <tr><td>${fmtMoney(s.price)}</td><td>${s.buyShares}</td><td>${fmtMoney(s.investment)}</td><td>${fmtMoney(s.newAvgPrice)}</td><td class="${pctClass(s.newReturnPct)}">${fmtPct(s.newReturnPct)}</td></tr>
+    `).join('');
+    resultsHtml = `
+    <div style="margin-top:24px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+        <div class="section-title" style="margin:0;"><span class="step-num">3</span> Analysis Results – Budget of ${fmtMoney(results.budget)} at ${fmtMoney(results.price)}</div>
+        <button class="btn btn-sm" data-download-pdf="fbResultsCard" data-pdfname="fixed-budget-${h.symbol}.pdf">⬇ Download PDF</button>
+      </div>
+      <div id="fbResultsCard" class="card" style="padding:18px;">
+      <div class="analysis-grid" style="margin-bottom:18px;">
+        <div class="card" style="padding:14px;"><div class="label" style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">Shares You Can Buy</div><div style="font-weight:700;font-size:16px;">${r.buyShares}</div></div>
+        <div class="card" style="padding:14px;"><div class="label" style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">Amount Used</div><div style="font-weight:700;font-size:16px;">${fmtMoney(r.investment)}</div></div>
+        <div class="card" style="padding:14px;"><div class="label" style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">Leftover Cash</div><div style="font-weight:700;font-size:16px;">${fmtMoney(results.budget - r.investment)}</div></div>
+        <div class="card" style="padding:14px;"><div class="label" style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">New Average Price</div><div style="font-weight:700;font-size:16px;">${fmtMoney(r.newAvgPrice)}</div></div>
+      </div>
+      <div class="kv-grid" style="margin-bottom:18px;">
+        <div class="kv"><div class="k">New Total Shares</div><div class="v">${r.newTotalShares}</div></div>
+        <div class="kv"><div class="k">New Return %</div><div class="v ${pctClass(r.newReturnPct)}">${fmtPct(r.newReturnPct)}</div></div>
+        <div class="kv"><div class="k">Improvement vs Current Avg</div><div class="v up">${r.improvementPct.toFixed(2)}%</div></div>
+        <div class="kv"><div class="k">New Break-even Price</div><div class="v">${fmtMoney(r.newBreakeven)}</div></div>
+      </div>
+      <div class="section-title" style="font-size:14px;">Same Budget at Different Prices</div>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Buy Price</th><th>Shares</th><th>Investment</th><th>New Average Price</th><th>New Return %</th></tr></thead>
+        <tbody>${scenarioRows}</tbody>
+      </table>
+      </div>
+      </div>
+    </div>`;
+  }
+
+  return `
+  <div class="workspace-cols" style="margin-top:24px;">
+    <div class="card" style="padding:18px;">
+      <div class="section-title"><span class="step-num">2</span> Enter Details for Fixed Budget</div>
+      <form id="fbForm">
+        <div class="field" style="margin-bottom:16px;">
+          <label>Budget Amount</label>
+          <div class="input-prefix"><span>${currencySymbols[settings.currency]}</span><input class="input" type="number" step="any" min="0" name="budget" value="${budget}" required></div>
+          <div class="hint">How much you want to invest right now.</div>
+        </div>
+        <div class="field" style="margin-bottom:18px;">
+          <label>Buy Price</label>
+          <div class="input-prefix"><span>${currencySymbols[settings.currency]}</span><input class="input" type="number" step="any" min="0" name="buyPrice" value="${buyPrice}" required></div>
+          <div class="hint">The price you expect to buy at.</div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">📈 Generate Analysis</button>
+      </form>
+    </div>
+    <div>${resultsHtml || `<div class="card"><div class="empty-state"><p>Enter details and generate an analysis to see suggestions.</p></div></div>`}</div>
+  </div>
+  <div class="note-box">⭐ Note: This analysis is for informational purposes only and not financial advice. Always do your own research before investing.</div>`;
+}
+
+/* ---- Target Average ---- */
+function renderTargetAverage(h, m){
+  const target = state.taTarget !== undefined ? state.taTarget : (h.avgBuyPrice*0.95).toFixed(2);
+  const buyPrice = state.taPrice !== undefined ? state.taPrice : h.currentPrice;
+  const results = state.taResults;
+
+  let resultsHtml = '';
+  if(results){
+    if(!results.feasible){
+      resultsHtml = `<div class="card" style="padding:20px;margin-top:24px;">
+        <div class="loss-banner">⚠️ Not achievable: the buy price must be lower than both your target average and current average to bring the average down to this target.</div>
+      </div>`;
+    } else {
+      const r = results;
+      const scenarioRows = r.scenarios.map(s=>`
+        <tr><td>${fmtMoney(s.price)}</td><td>${s.sharesNeeded}</td><td>${fmtMoney(s.cost)}</td><td>${fmtMoney(s.newAvgPrice)}</td></tr>
+      `).join('');
+      resultsHtml = `
+      <div style="margin-top:24px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+          <div class="section-title" style="margin:0;"><span class="step-num">3</span> Analysis Results – Target Average ${fmtMoney(r.target)}</div>
+          <button class="btn btn-sm" data-download-pdf="taResultsCard" data-pdfname="target-average-${h.symbol}.pdf">⬇ Download PDF</button>
+        </div>
+        <div id="taResultsCard" class="card" style="padding:18px;">
+        <div class="analysis-grid" style="margin-bottom:18px;">
+          <div class="card" style="padding:14px;"><div class="label" style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">Shares Needed</div><div style="font-weight:700;font-size:16px;">${r.sharesNeeded}</div></div>
+          <div class="card" style="padding:14px;"><div class="label" style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">Total Cost</div><div style="font-weight:700;font-size:16px;">${fmtMoney(r.cost)}</div></div>
+          <div class="card" style="padding:14px;"><div class="label" style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">Resulting Average</div><div style="font-weight:700;font-size:16px;">${fmtMoney(r.newAvgPrice)}</div></div>
+          <div class="card" style="padding:14px;"><div class="label" style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">New Return %</div><div style="font-weight:700;font-size:16px;" class="${pctClass(r.newReturnPct)}">${fmtPct(r.newReturnPct)}</div></div>
+        </div>
+        <div class="section-title" style="font-size:14px;">Shares Needed at Different Buy Prices</div>
+        <div class="table-wrap">
+        <table>
+          <thead><tr><th>Buy Price</th><th>Shares Needed</th><th>Total Cost</th><th>Resulting Average</th></tr></thead>
+          <tbody>${scenarioRows}</tbody>
+        </table>
+        </div>
+        </div>
+      </div>`;
+    }
+  }
+
+  return `
+  <div class="workspace-cols" style="margin-top:24px;">
+    <div class="card" style="padding:18px;">
+      <div class="section-title"><span class="step-num">2</span> Enter Details for Target Average</div>
+      <form id="taForm">
+        <div class="field" style="margin-bottom:16px;">
+          <label>Desired Average Price</label>
+          <div class="input-prefix"><span>${currencySymbols[settings.currency]}</span><input class="input" type="number" step="any" min="0" name="target" value="${target}" required></div>
+          <div class="hint">The average buy price you want to achieve.</div>
+        </div>
+        <div class="field" style="margin-bottom:18px;">
+          <label>Buy Price</label>
+          <div class="input-prefix"><span>${currencySymbols[settings.currency]}</span><input class="input" type="number" step="any" min="0" name="buyPrice" value="${buyPrice}" required></div>
+          <div class="hint">The price you expect to buy the new shares at.</div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">🎯 Generate Analysis</button>
+      </form>
+    </div>
+    <div>${resultsHtml || `<div class="card"><div class="empty-state"><p>Enter details and generate an analysis to see suggestions.</p></div></div>`}</div>
+  </div>
+  <div class="note-box">⭐ Note: This analysis is for informational purposes only and not financial advice. Always do your own research before investing.</div>`;
+}
+
+/* ---- Opportunity Planner ---- */
+function renderOpportunity(h, m){
+  const rows = state.scenarioRows;
+  const results = state.opResults;
+
+  const rowsHtml = rows.map((r,i)=>`
+    <div class="scenario-row">
+      <div class="field"><label>${i===0?'Buy Price':''}</label><div class="input-prefix"><span>${currencySymbols[settings.currency]}</span><input class="input op-price" type="number" step="any" min="0" data-idx="${i}" value="${r.price}"></div></div>
+      <div class="field"><label>${i===0?'Shares to Buy':''}</label><input class="input op-shares" type="number" step="any" min="0" data-idx="${i}" value="${r.shares}"></div>
+      <button type="button" class="remove-row" data-removerow="${i}" ${rows.length<=1?'disabled':''}>✕</button>
+    </div>`).join('');
+
+  let resultsHtml = '';
+  if(results && results.length){
+    const bestIdx = results.reduce((best,r,i,arr)=> r.newAvgPrice < arr[best].newAvgPrice ? i : best, 0);
+    const tableRows = results.map((r,i)=>`
+      <tr class="${i===bestIdx?'recommended-row':''}">
+        <td>${i===bestIdx?'<span class="recommended-tag">Best</span>':''}Scenario ${i+1}</td>
+        <td>${fmtMoney(r.price)}</td>
+        <td>${r.shares}</td>
+        <td>${fmtMoney(r.investment)}</td>
+        <td>${r.newTotalShares}</td>
+        <td>${fmtMoney(r.newAvgPrice)}</td>
+        <td class="${pctClass(r.newReturnPct)}">${fmtPct(r.newReturnPct)}</td>
+      </tr>`).join('');
+    resultsHtml = `
+    <div style="margin-top:24px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+        <div class="section-title" style="margin:0;"><span class="step-num">3</span> Scenario Comparison</div>
+        <button class="btn btn-sm" data-download-pdf="opResultsCard" data-pdfname="opportunity-planner-${h.symbol}.pdf">⬇ Download PDF</button>
+      </div>
+      <div id="opResultsCard" class="card" style="padding:18px;">
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Scenario</th><th>Buy Price</th><th>Shares</th><th>Investment</th><th>New Total Shares</th><th>New Average Price</th><th>New Return %</th></tr></thead>
+        <tbody>${tableRows}</tbody>
+      </table>
+      </div>
+      <div class="tip-box">💡 <div>The highlighted scenario produces the lowest new average price among the ones you compared.</div></div>
+      </div>
+    </div>`;
+  }
+
+  return `
+  <div style="margin-top:24px;">
+    <div class="card" style="padding:18px;">
+      <div class="section-title"><span class="step-num">2</span> Build Scenarios to Compare</div>
+      <div class="scenario-list" id="scenarioList">${rowsHtml}</div>
+      <div style="display:flex;gap:10px;">
+        <button type="button" class="btn btn-sm" id="addScenarioRow">+ Add Scenario</button>
+        <button type="button" class="btn btn-primary btn-sm" id="compareScenariosBtn">📊 Compare Scenarios</button>
+      </div>
+    </div>
+    ${resultsHtml}
+  </div>
+  <div class="note-box">⭐ Note: This analysis is for informational purposes only and not financial advice. Always do your own research before investing.</div>`;
+}
+
+/* ============================= IMPORT / EXPORT ============================= */
+function renderImportExport(){
+  return `
+  <div class="page-header"><h1>Import / Export</h1><p>Back up your portfolio or move it to another device.</p></div>
+  <div class="import-export-grid">
+    <div class="card ie-card">
+      <h3>⬇ Export Portfolio</h3>
+      <p>Download all your holdings as a JSON file you can keep as a backup or import later.</p>
+      <button class="btn btn-primary" id="exportBtn">Download JSON</button>
+    </div>
+    <div class="card ie-card">
+      <h3>⬆ Import Portfolio</h3>
+      <p>Choose a previously exported JSON file. This will replace your current holdings.</p>
+      <input type="file" id="importFile" accept="application/json" class="input" style="margin-bottom:12px;">
+      <button class="btn" id="importBtn">Import File</button>
+    </div>
+  </div>
+  <div class="card" style="padding:20px;margin-top:20px;">
+    <h3 style="margin:0 0 8px;font-size:15px;">Reset</h3>
+    <p style="color:var(--text-secondary);font-size:13px;margin:0 0 14px;">Permanently delete all holdings from this browser.</p>
+    <button class="btn btn-danger" id="resetAllBtn">Clear All Data</button>
+  </div>`;
+}
+
+/* ============================= SETTINGS ============================= */
+function renderSettings(){
+  return `
+  <div class="page-header"><h1>Settings</h1><p>Customize how the application looks and behaves.</p></div>
+  <div class="card" style="padding:8px 22px;max-width:640px;">
+    <div class="settings-row">
+      <div class="desc"><h4>Theme</h4><p>Switch between light and dark appearance.</p></div>
+      <div class="seg-control">
+        <button data-settheme="light" class="${settings.theme==='light'?'active':''}">Light</button>
+        <button data-settheme="dark" class="${settings.theme==='dark'?'active':''}">Dark</button>
+      </div>
+    </div>
+    <div class="settings-row">
+      <div class="desc"><h4>Currency</h4><p>Symbol used to display monetary values.</p></div>
+      <div class="seg-control">
+        <button data-setcurrency="EUR" class="${settings.currency==='EUR'?'active':''}">EUR €</button>
+        <button data-setcurrency="USD" class="${settings.currency==='USD'?'active':''}">USD $</button>
+        <button data-setcurrency="GBP" class="${settings.currency==='GBP'?'active':''}">GBP £</button>
+      </div>
+    </div>
+    <div class="settings-row">
+      <div class="desc"><h4>Storage</h4><p>All data lives only in this browser's LocalStorage.</p></div>
+      <button class="btn btn-danger" id="settingsResetBtn">Clear All Data</button>
+    </div>
+  </div>`;
+}
+
+/* ============================= ABOUT ============================= */
+function renderAbout(){
+  return `
+  <div class="page-header"><h1>About</h1><p>What this application does and how your data is handled.</p></div>
+  <div class="card about-card">
+    <h2>Stock Analysis</h2>
+    <p style="color:var(--text-secondary);">A lightweight, single-page application for manually tracking and analyzing your stock and ETF holdings — fully offline, with no accounts, servers, or third-party connections.</p>
+    <ul>
+      <li>Track holdings with shares, average buy price and current market price.</li>
+      <li>Automatic invested amount, current value, P/L and break-even calculations.</li>
+      <li>Dedicated analysis workspace per holding: Average Down, Fixed Budget, Target Average, and Opportunity Planner.</li>
+      <li>All data stored locally via LocalStorage — nothing ever leaves your browser.</li>
+      <li>Light and dark themes, responsive layout, works fully offline.</li>
+    </ul>
+    <p style="color:var(--text-secondary);font-size:13px;">Built with HTML, CSS and vanilla JavaScript only. Not financial advice.</p>
+  </div>`;
+}
+
+/* ============================= EVENT HANDLERS ============================= */
+function attachHandlers(){
+  document.querySelectorAll('[data-nav]').forEach(el=> el.addEventListener('click', ()=> navigate(el.dataset.nav)));
+
+  document.querySelectorAll('[data-analyze]').forEach(el=> el.addEventListener('click', ()=>{
+    state.analyzingId = el.dataset.analyze;
+    state.analysisType = null;
+    resetAnalysisState();
+    render();
+    setTimeout(()=>{
+      const wsEl = document.querySelector('.workspace-cols');
+      if(wsEl) wsEl.scrollIntoView({behavior:'smooth', block:'start'});
+    },30);
+  }));
+
+  document.querySelectorAll('[data-nav-close-analysis]').forEach(el=> el.addEventListener('click', ()=>{
+    state.analyzingId = null; state.analysisType = null; render();
+  }));
+
+  document.querySelectorAll('[data-analysistype]').forEach(el=> el.addEventListener('click', ()=>{
+    state.analysisType = el.dataset.analysistype;
+    render();
+  }));
+
+  document.querySelectorAll('[data-menu]').forEach(el=> el.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const id = el.dataset.menu;
+    document.querySelectorAll('.dropdown').forEach(d=>{ if(d.id !== 'menu-'+id) d.classList.add('hidden'); });
+    document.getElementById('menu-'+id).classList.toggle('hidden');
+  }));
+  document.addEventListener('click', ()=> document.querySelectorAll('.dropdown').forEach(d=> d.classList.add('hidden')), {once:true});
+
+  document.querySelectorAll('[data-edit]').forEach(el=> el.addEventListener('click', ()=>{
+    state.editingId = el.dataset.edit;
+    navigate('add');
+  }));
+  document.querySelectorAll('[data-delete]').forEach(el=> el.addEventListener('click', ()=>{
+    if(confirm('Delete this holding? This cannot be undone.')){
+      holdings = holdings.filter(h=>h.id !== el.dataset.delete);
+      saveHoldings();
+      showToast('Holding deleted');
+      render();
+    }
+  }));
+
+  const holdingForm = document.getElementById('holdingForm');
+  if(holdingForm){
+    holdingForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const fd = new FormData(holdingForm);
+      const data = {
+        symbol: (fd.get('symbol')||'').toString().trim().toUpperCase(),
+        name: (fd.get('name')||'').toString().trim(),
+        shares: parseFloat(fd.get('shares'))||0,
+        avgBuyPrice: parseFloat(fd.get('avgBuyPrice'))||0,
+        currentPrice: parseFloat(fd.get('currentPrice'))||0,
+      };
+      if(!data.symbol){ showToast('Symbol is required'); return; }
+      if(state.editingId){
+        const h = holdings.find(x=>x.id===state.editingId);
+        Object.assign(h, data);
+        showToast('Holding updated');
+      } else {
+        data.id = uid();
+        holdings.push(data);
+        showToast('Holding added');
+      }
+      saveHoldings();
+      state.editingId = null;
+      navigate('portfolio');
+    });
+  }
+
+  /* Average Down form */
+  const adForm = document.getElementById('adForm');
+  if(adForm){
+    adForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const fd = new FormData(adForm);
+      const targetPrice = parseFloat(fd.get('targetPrice'))||0;
+      const step = parseFloat(fd.get('step'))||10;
+      state.adTargetPrice = targetPrice;
+      state.adStep = step;
+      const h = holdings.find(x=>x.id===state.analyzingId);
+      const rows = [];
+      for(let i=1;i<=6;i++){
+        rows.push(computeMetrics(h, targetPrice, step*i));
+        rows[rows.length-1].buyShares = step*i;
+      }
+      let recommendedIdx = rows.findIndex(r=> r.newReturnPct >= -5);
+      if(recommendedIdx === -1) recommendedIdx = rows.length-1;
+      state.adResults = { targetPrice, step, rows, recommendedIdx };
+      render();
+    });
+  }
+  document.querySelectorAll('[data-download-pdf]').forEach(btn=> btn.addEventListener('click', ()=>{
+    const el = document.getElementById(btn.dataset.downloadPdf);
+    const filename = btn.dataset.pdfname || 'analysis.pdf';
+    downloadElementAsPDF(el, filename, btn);
+  }));
+
+  /* Fixed Budget form */
+  const fbForm = document.getElementById('fbForm');
+  if(fbForm){
+    fbForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const fd = new FormData(fbForm);
+      const budget = parseFloat(fd.get('budget'))||0;
+      const price = parseFloat(fd.get('buyPrice'))||0;
+      state.fbBudget = budget; state.fbPrice = price;
+      const h = holdings.find(x=>x.id===state.analyzingId);
+      const buyShares = price>0 ? Math.floor(budget/price) : 0;
+      const main = computeMetrics(h, price, buyShares);
+      main.buyShares = buyShares;
+      const discounts = [0, 0.05, 0.10, 0.15, 0.20];
+      const scenarios = discounts.map(d=>{
+        const p = price*(1-d);
+        const s = p>0? Math.floor(budget/p):0;
+        const met = computeMetrics(h, p, s);
+        return { price:p, buyShares:s, investment:met.investment, newAvgPrice:met.newAvgPrice, newReturnPct:met.newReturnPct };
+      });
+      state.fbResults = { budget, price, main, scenarios };
+      render();
+    });
+  }
+
+  /* Target Average form */
+  const taForm = document.getElementById('taForm');
+  if(taForm){
+    taForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const fd = new FormData(taForm);
+      const target = parseFloat(fd.get('target'))||0;
+      const price = parseFloat(fd.get('buyPrice'))||0;
+      state.taTarget = target; state.taPrice = price;
+      const h = holdings.find(x=>x.id===state.analyzingId);
+      const denom = (target - price);
+      const numer = (h.avgBuyPrice - target);
+      let feasible = false, sharesNeeded=0, cost=0, met=null;
+      if(Math.abs(denom) > 1e-9){
+        const nRaw = (h.shares*numer)/denom;
+        if(nRaw > 0 && isFinite(nRaw)){
+          sharesNeeded = Math.ceil(nRaw);
+          met = computeMetrics(h, price, sharesNeeded);
+          cost = met.investment;
+          feasible = true;
+        }
+      }
+      if(feasible){
+        const scenarioPrices = [];
+        for(let p = price; p <= h.avgBuyPrice*0.999; p += Math.max((h.avgBuyPrice-price)/5, 0.01)){
+          scenarioPrices.push(Number(p.toFixed(2)));
+          if(scenarioPrices.length>=5) break;
+        }
+        if(scenarioPrices.length===0) scenarioPrices.push(price);
+        const scenarios = scenarioPrices.map(p=>{
+          const d = target-p; const n = d!==0 ? (h.shares*(h.avgBuyPrice-target))/d : 0;
+          const shares = n>0 && isFinite(n) ? Math.ceil(n) : 0;
+          const mm = computeMetrics(h, p, shares);
+          return { price:p, sharesNeeded:shares, cost:mm.investment, newAvgPrice:mm.newAvgPrice };
+        });
+        state.taResults = { feasible:true, target, sharesNeeded, cost, newAvgPrice:met.newAvgPrice, newReturnPct:met.newReturnPct, scenarios };
+      } else {
+        state.taResults = { feasible:false };
+      }
+      render();
+    });
+  }
+
+  /* Opportunity Planner */
+  const addScenarioBtn = document.getElementById('addScenarioRow');
+  if(addScenarioBtn) addScenarioBtn.addEventListener('click', ()=>{
+    syncScenarioInputs();
+    state.scenarioRows.push({price:'', shares:''});
+    render();
+  });
+  document.querySelectorAll('[data-removerow]').forEach(el=> el.addEventListener('click', ()=>{
+    syncScenarioInputs();
+    const idx = Number(el.dataset.removerow);
+    state.scenarioRows.splice(idx,1);
+    render();
+  }));
+  const compareBtn = document.getElementById('compareScenariosBtn');
+  if(compareBtn) compareBtn.addEventListener('click', ()=>{
+    syncScenarioInputs();
+    const h = holdings.find(x=>x.id===state.analyzingId);
+    const results = state.scenarioRows
+      .filter(r=> r.price!=='' && r.shares!=='')
+      .map(r=>{
+        const met = computeMetrics(h, parseFloat(r.price)||0, parseFloat(r.shares)||0);
+        return { price:parseFloat(r.price)||0, shares:parseFloat(r.shares)||0, investment:met.investment, newTotalShares:met.newTotalShares, newAvgPrice:met.newAvgPrice, newReturnPct:met.newReturnPct };
+      });
+    if(results.length===0){ showToast('Enter at least one valid scenario'); return; }
+    state.opResults = results;
+    render();
+  });
+
+  /* Import / Export */
+  const exportBtn = document.getElementById('exportBtn');
+  if(exportBtn) exportBtn.addEventListener('click', ()=>{
+    const blob = new Blob([JSON.stringify(holdings, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'stock-portfolio-export.json'; a.click();
+    URL.revokeObjectURL(url);
+    showToast('Portfolio exported');
+  });
+  const importBtn = document.getElementById('importBtn');
+  if(importBtn) importBtn.addEventListener('click', ()=>{
+    const fileInput = document.getElementById('importFile');
+    const file = fileInput.files[0];
+    if(!file){ showToast('Choose a file first'); return; }
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      try{
+        const data = JSON.parse(e.target.result);
+        if(!Array.isArray(data)) throw new Error('invalid');
+        data.forEach(d=>{ if(!d.id) d.id = uid(); });
+        holdings = data;
+        saveHoldings();
+        showToast('Portfolio imported');
+        navigate('portfolio');
+      }catch(err){ showToast('Invalid file format'); }
+    };
+    reader.readAsText(file);
+  });
+  const resetAllBtn = document.getElementById('resetAllBtn');
+  if(resetAllBtn) resetAllBtn.addEventListener('click', doResetAll);
+  const settingsResetBtn = document.getElementById('settingsResetBtn');
+  if(settingsResetBtn) settingsResetBtn.addEventListener('click', doResetAll);
+
+  /* Settings toggles */
+  document.querySelectorAll('[data-settheme]').forEach(el=> el.addEventListener('click', ()=>{
+    settings.theme = el.dataset.settheme; saveSettings(); applyTheme(); render();
+  }));
+  document.querySelectorAll('[data-setcurrency]').forEach(el=> el.addEventListener('click', ()=>{
+    settings.currency = el.dataset.setcurrency; saveSettings(); render();
+  }));
+}
+
+function syncScenarioInputs(){
+  document.querySelectorAll('.op-price').forEach(inp=>{
+    const idx = Number(inp.dataset.idx);
+    if(state.scenarioRows[idx]) state.scenarioRows[idx].price = inp.value;
+  });
+  document.querySelectorAll('.op-shares').forEach(inp=>{
+    const idx = Number(inp.dataset.idx);
+    if(state.scenarioRows[idx]) state.scenarioRows[idx].shares = inp.value;
+  });
+}
+
+function resetAnalysisState(){
+  state.adTargetPrice = undefined; state.adStep = undefined; state.adResults = null;
+  state.fbBudget = undefined; state.fbPrice = undefined; state.fbResults = null;
+  state.taTarget = undefined; state.taPrice = undefined; state.taResults = null;
+  state.scenarioRows = [{price:'', shares:''},{price:'', shares:''}];
+  state.opResults = null;
+}
+
+function doResetAll(){
+  if(confirm('This will permanently delete all holdings and reset settings on this device. Continue?')){
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(SETTINGS_KEY);
+    holdings = [];
+    settings = Object.assign({}, defaultSettings);
+    applyTheme();
+    showToast('All data cleared');
+    navigate('dashboard');
+  }
+}
+
+/* ============================= INIT ============================= */
+applyTheme();
+navigate('dashboard');
+</script>
+</body>
+</html>
