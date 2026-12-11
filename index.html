@@ -43,19 +43,21 @@
   --shadow:0 1px 2px rgba(0,0,0,.3);
 }
 *{box-sizing:border-box;}
-html,body{margin:0;padding:0;}
+html,body{margin:0;padding:0;max-width:100%;}
 body{
   font-family: -apple-system, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
   background:var(--bg);
   color:var(--text);
   transition:background .2s ease,color .2s ease;
+  overflow-x:hidden;
+  width:100%;
 }
 button{font-family:inherit;}
 a{text-decoration:none;color:inherit;}
 input,select{font-family:inherit;}
 
 /* ---------- Layout ---------- */
-#app{display:flex; min-height:100vh;}
+#app{display:block; min-height:100vh; width:100%; max-width:100%; overflow-x:hidden;}
 
 .topbar{
   position:fixed; top:0; left:0; right:0; height:56px;
@@ -63,28 +65,27 @@ input,select{font-family:inherit;}
   padding:0 20px; background:var(--sidebar-bg); border-bottom:1px solid var(--border);
   z-index:30;
 }
-.topbar-left{display:flex; align-items:center; gap:12px;}
+.topbar-left{display:flex; align-items:center; gap:12px; min-width:0;}
 .hamburger{
   background:none;border:none;cursor:pointer;padding:6px;border-radius:8px;
-  display:flex;color:var(--text);
+  display:flex;color:var(--text);flex-shrink:0;
 }
 .hamburger:hover{background:var(--bg);}
-.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;}
-.brand svg{color:var(--accent);}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.brand svg{color:var(--accent);flex-shrink:0;}
 .theme-toggle{
   display:flex;align-items:center;gap:6px;border:1px solid var(--border);
   background:var(--card-bg);color:var(--text);padding:6px 12px;border-radius:8px;cursor:pointer;
-  font-size:13px;font-weight:500;
+  font-size:13px;font-weight:500;flex-shrink:0;
 }
 .theme-toggle:hover{border-color:var(--accent);}
 
 .sidebar{
-  position:fixed; top:56px; left:0; bottom:0; width:250px;
+  position:fixed; top:56px; left:0; bottom:0; width:250px; max-width:82vw;
   background:var(--sidebar-bg); border-right:1px solid var(--border);
   padding:16px 12px; overflow-y:auto; z-index:20;
   transform:translateX(-100%);
   transition:transform .22s ease;
-  box-shadow:none;
 }
 .sidebar.open{
   transform:translateX(0);
@@ -111,8 +112,9 @@ input,select{font-family:inherit;}
 }
 
 .main{
-  margin-top:56px;padding:28px 32px;width:100%;
+  margin-top:56px;padding:28px 32px;width:100%;max-width:100%;
   min-height:calc(100vh - 56px);
+  overflow-x:hidden;
 }
 .overlay{display:none;}
 .overlay.show{
@@ -122,6 +124,9 @@ input,select{font-family:inherit;}
 @media (max-width:860px){
   .main{padding:20px 16px;}
 }
+@media(max-width:480px){
+  .main{padding:16px 12px;}
+}
 
 /* ---------- Common components ---------- */
 .page-header{margin-bottom:22px;}
@@ -130,12 +135,12 @@ input,select{font-family:inherit;}
 
 .card{
   background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);
-  box-shadow:var(--shadow);
+  box-shadow:var(--shadow);max-width:100%;
 }
 .btn{
   border:1px solid var(--border);background:var(--card-bg);color:var(--text);
   padding:9px 16px;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;
-  display:inline-flex;align-items:center;gap:6px;
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
 }
 .btn:hover{border-color:var(--accent);color:var(--accent);}
 .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;}
@@ -147,9 +152,9 @@ input,select{font-family:inherit;}
 
 .badge{
   display:inline-flex;align-items:center;justify-content:center;padding:3px 9px;border-radius:6px;
-  font-size:11.5px;font-weight:700;letter-spacing:.2px;color:#fff;
+  font-size:11.5px;font-weight:700;letter-spacing:.2px;color:#fff;white-space:nowrap;
 }
-.pill{padding:2px 8px;border-radius:20px;font-size:11.5px;font-weight:600;}
+.pill{padding:2px 8px;border-radius:20px;font-size:11.5px;font-weight:600;white-space:nowrap;}
 .pill-green{background:var(--green-bg);color:var(--green);}
 .pill-red{background:var(--red-bg);color:var(--red);}
 
@@ -162,7 +167,7 @@ input,select{font-family:inherit;}
 .stat-card .value{font-size:22px;font-weight:700;}
 .stat-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 
-.table-wrap{overflow-x:auto;}
+.table-wrap{overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%;}
 table{width:100%;border-collapse:collapse;font-size:13.5px;}
 th{
   text-align:left;padding:12px 14px;color:var(--text-secondary);font-weight:600;font-size:12px;
@@ -171,6 +176,34 @@ th{
 td{padding:12px 14px;border-bottom:1px solid var(--border);white-space:nowrap;}
 tr:last-child td{border-bottom:none;}
 tbody tr:hover{background:var(--bg);}
+
+/* Tablet: keep tabular layout, just tighten it so it scrolls cleanly inside its card instead of stretching the page */
+@media(max-width:1024px){
+  table{font-size:12.5px;}
+  th, td{padding:10px 12px;}
+}
+
+/* Mobile: tables become stacked label/value cards so nothing overflows the viewport */
+@media(max-width:680px){
+  .table-wrap{overflow-x:visible;}
+  .table-wrap table, .table-wrap thead, .table-wrap tbody, .table-wrap th, .table-wrap tr, .table-wrap td{
+    display:block;width:100%;
+  }
+  .table-wrap thead{position:absolute;left:-9999px;top:-9999px;}
+  .table-wrap tbody tr{
+    border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px;background:var(--card-bg);
+  }
+  .table-wrap tbody tr:last-child{margin-bottom:0;}
+  .table-wrap td{
+    display:block;padding:7px 0;border-bottom:1px dashed var(--border);
+    white-space:normal;overflow-wrap:anywhere;text-align:left;
+  }
+  .table-wrap td:last-child{border-bottom:none;}
+  .table-wrap td::before{
+    content:attr(data-label);display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;
+    letter-spacing:.3px;color:var(--text-secondary);margin-bottom:4px;
+  }
+}
 
 .empty-state{padding:60px 20px;text-align:center;color:var(--text-secondary);}
 .empty-state svg{margin-bottom:14px;color:var(--text-secondary);opacity:.5;}
@@ -186,10 +219,10 @@ tbody tr:hover{background:var(--bg);}
 .input:focus, select.input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);}
 .input-prefix{display:flex;align-items:center;border:1px solid var(--border);border-radius:8px;background:var(--bg);overflow:hidden;}
 .input-prefix span{padding:9px 10px;color:var(--text-secondary);font-size:14px;border-right:1px solid var(--border);}
-.input-prefix input{border:none;background:transparent;padding:9px 12px;width:100%;color:var(--text);font-size:14px;}
+.input-prefix input{border:none;background:transparent;padding:9px 12px;width:100%;color:var(--text);font-size:14px;min-width:0;}
 .input-prefix input:focus{outline:none;}
 
-.section-title{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin-bottom:16px;}
+.section-title{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin-bottom:16px;flex-wrap:wrap;}
 .step-num{
   width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;
   display:flex;align-items:center;justify-content:center;flex-shrink:0;
@@ -256,7 +289,7 @@ tbody tr:hover{background:var(--bg);}
 .recommended-row{background:var(--accent-bg) !important;}
 .recommended-tag{
   font-size:10.5px;font-weight:700;color:var(--accent);background:var(--card-bg);border:1px solid var(--accent);
-  padding:1px 7px;border-radius:5px;margin-right:6px;
+  padding:1px 7px;border-radius:5px;margin-right:6px;display:inline-block;
 }
 
 .scenario-list{display:flex;flex-direction:column;gap:10px;margin-bottom:12px;}
@@ -270,7 +303,7 @@ footer.appfooter{text-align:center;color:var(--text-secondary);font-size:12px;pa
 .toast{
   position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);
   padding:11px 20px;border-radius:8px;font-size:13.5px;font-weight:600;z-index:100;box-shadow:0 6px 24px rgba(0,0,0,.2);
-  opacity:0;pointer-events:none;transition:opacity .2s ease, transform .2s ease;
+  opacity:0;pointer-events:none;transition:opacity .2s ease, transform .2s ease;max-width:90vw;text-align:center;
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
 
@@ -300,10 +333,24 @@ footer.appfooter{text-align:center;color:var(--text-secondary);font-size:12px;pa
 .seg-control button.active{background:var(--accent);color:#fff;}
 
 .hidden{display:none !important;}
+
+@media(max-width:480px){
+  .page-header h1{font-size:20px;}
+  .stats-grid{grid-template-columns:1fr 1fr;gap:10px;}
+  .stat-card{padding:12px 14px;flex-direction:column;gap:8px;}
+  .stat-card .label{font-size:11.5px;margin-bottom:4px;}
+  .stat-card .value{font-size:16px;}
+  .stat-icon{width:30px;height:30px;}
+  .kv-grid{grid-template-columns:1fr;gap:10px;}
+  .scenario-row{grid-template-columns:1fr;}
+  .remove-row{width:100%;}
+  .analysis-grid{gap:10px;}
+}
 </style>
 </head>
 <body>
 
+<div id="app">
 <div class="topbar">
   <div class="topbar-left">
     <button class="hamburger" id="hamburgerBtn" aria-label="Toggle menu">
@@ -340,6 +387,7 @@ footer.appfooter{text-align:center;color:var(--text-secondary);font-size:12px;pa
 </div>
 
 <div class="main" id="main"></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -429,6 +477,24 @@ function badgeColorFor(sym){
   return badgeColors[Math.abs(h) % badgeColors.length];
 }
 
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=> t.classList.remove('show'), 2200);
+}
+
+function icon(name){
+  const icons = {
+    invest:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>',
+    value:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 17 9 11 13 15 21 6"/><polyline points="14 6 21 6 21 13"/></svg>',
+    returnDown:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 17 15 11 11 15 3 7"/><polyline points="10 7 3 7 3 14"/></svg>',
+    pct:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>',
+  };
+  return icons[name]||'';
+}
+
 let _pdfLibsPromise = null;
 function loadScript(src){
   return new Promise((resolve, reject)=>{
@@ -482,24 +548,6 @@ async function downloadElementAsPDF(el, filename, btn){
   }finally{
     if(btn){ btn.disabled = false; btn.innerHTML = originalLabel; }
   }
-}
-
-function showToast(msg){
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(t._timer);
-  t._timer = setTimeout(()=> t.classList.remove('show'), 2200);
-}
-
-function icon(name){
-  const icons = {
-    invest:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>',
-    value:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 17 9 11 13 15 21 6"/><polyline points="14 6 21 6 21 13"/></svg>',
-    returnDown:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 17 15 11 11 15 3 7"/><polyline points="10 7 3 7 3 14"/></svg>',
-    pct:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>',
-  };
-  return icons[name]||'';
 }
 
 /* ============================= ROUTER ============================= */
@@ -613,17 +661,17 @@ function renderHoldingsTable(showAnalyze){
     const m = calcHoldingMetrics(h);
     return `
     <tr>
-      <td><span class="badge" style="background:${badgeColorFor(h.symbol)};">${h.symbol}</span></td>
-      <td>${h.name || ''}</td>
-      <td>${fmtMoney(h.currentPrice)}</td>
-      <td>${fmtMoney(h.avgBuyPrice)}</td>
-      <td>${h.shares}</td>
-      <td class="${pctClass(m.returnPct)}">${fmtPct(m.returnPct)}</td>
-      <td>${fmtMoney(m.invested)}</td>
-      <td>${fmtMoney(m.currentValue)}</td>
-      <td class="${pctClass(m.pl)}">${fmtMoney(m.pl)}</td>
-      <td>
-        <div style="display:flex;align-items:center;gap:6px;">
+      <td data-label="Symbol"><span class="badge" style="background:${badgeColorFor(h.symbol)};">${h.symbol}</span></td>
+      <td data-label="Name">${h.name || ''}</td>
+      <td data-label="Current Price">${fmtMoney(h.currentPrice)}</td>
+      <td data-label="Avg Buy Price">${fmtMoney(h.avgBuyPrice)}</td>
+      <td data-label="Shares">${h.shares}</td>
+      <td data-label="Return %" class="${pctClass(m.returnPct)}">${fmtPct(m.returnPct)}</td>
+      <td data-label="Invested">${fmtMoney(m.invested)}</td>
+      <td data-label="Current Value">${fmtMoney(m.currentValue)}</td>
+      <td data-label="P/L" class="${pctClass(m.pl)}">${fmtMoney(m.pl)}</td>
+      <td data-label="Actions">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           ${showAnalyze ? `<button class="btn btn-sm btn-primary" data-analyze="${h.id}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg> Analyze</button>`:''}
           <div class="menu-wrap">
             <button class="kebab" data-menu="${h.id}">⋮</button>
@@ -646,7 +694,7 @@ function renderHoldingsTable(showAnalyze){
     <tbody>${rows}</tbody>
   </table>
   </div>
-  <div style="padding:12px 16px;display:flex;justify-content:space-between;color:var(--text-secondary);font-size:12.5px;">
+  <div style="padding:12px 16px;display:flex;justify-content:space-between;color:var(--text-secondary);font-size:12.5px;flex-wrap:wrap;gap:6px;">
     <span>${holdings.length} holding${holdings.length===1?'':'s'}</span>
     <span>Prices entered manually</span>
   </div>`;
@@ -696,7 +744,7 @@ function renderAddEdit(){
         </div>
       </div>
       <div class="tip-box">💡 <div>Return %, invested amount, current value, P/L and break-even price are calculated automatically from these fields.</div></div>
-      <div style="margin-top:22px;display:flex;gap:10px;">
+      <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap;">
         <button type="submit" class="btn btn-primary">${editing? 'Save Changes':'Add Holding'}</button>
         <button type="button" class="btn" data-nav="${editing?'portfolio':'dashboard'}">Cancel</button>
       </div>
@@ -734,7 +782,7 @@ function renderAnalysisWorkspace(h){
 
   return `
   <div class="card" style="padding:22px;margin-top:22px;">
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
       <button class="btn btn-sm" data-nav-close-analysis="1">← Back to Dashboard</button>
       <h2 style="margin:0;font-size:17px;">Analyze Position: ${h.name || h.symbol} <span class="badge" style="background:${badgeColorFor(h.symbol)};">${h.symbol}</span></h2>
     </div>
@@ -782,13 +830,13 @@ function renderAverageDown(h, m){
   if(results){
     const rows = results.rows.map((r,i)=>`
       <tr class="${i===results.recommendedIdx?'recommended-row':''}">
-        <td>${i===results.recommendedIdx?'<span class="recommended-tag">Recommended</span>':''}${r.buyShares}</td>
-        <td>${fmtMoney(r.investment)}</td>
-        <td>${r.newTotalShares}</td>
-        <td>${fmtMoney(r.newAvgPrice)}</td>
-        <td class="up">${r.improvementPct.toFixed(2)}%</td>
-        <td class="${pctClass(r.newReturnPct)}">${fmtPct(r.newReturnPct)}</td>
-        <td>${fmtMoney(r.newBreakeven)}</td>
+        <td data-label="Buy Shares">${i===results.recommendedIdx?'<span class="recommended-tag">Recommended</span>':''}${r.buyShares}</td>
+        <td data-label="Investment">${fmtMoney(r.investment)}</td>
+        <td data-label="New Total Shares">${r.newTotalShares}</td>
+        <td data-label="New Average Price">${fmtMoney(r.newAvgPrice)}</td>
+        <td data-label="Improvement" class="up">${r.improvementPct.toFixed(2)}%</td>
+        <td data-label="New Return %" class="${pctClass(r.newReturnPct)}">${fmtPct(r.newReturnPct)}</td>
+        <td data-label="Break-even Price">${fmtMoney(r.newBreakeven)}</td>
       </tr>`).join('');
     const rec = results.rows[results.recommendedIdx];
     const last = results.rows[results.rows.length-1];
@@ -858,7 +906,7 @@ function renderFixedBudget(h, m){
   if(results){
     const r = results.main;
     const scenarioRows = results.scenarios.map(s=>`
-      <tr><td>${fmtMoney(s.price)}</td><td>${s.buyShares}</td><td>${fmtMoney(s.investment)}</td><td>${fmtMoney(s.newAvgPrice)}</td><td class="${pctClass(s.newReturnPct)}">${fmtPct(s.newReturnPct)}</td></tr>
+      <tr><td data-label="Buy Price">${fmtMoney(s.price)}</td><td data-label="Shares">${s.buyShares}</td><td data-label="Investment">${fmtMoney(s.investment)}</td><td data-label="New Average Price">${fmtMoney(s.newAvgPrice)}</td><td data-label="New Return %" class="${pctClass(s.newReturnPct)}">${fmtPct(s.newReturnPct)}</td></tr>
     `).join('');
     resultsHtml = `
     <div style="margin-top:24px;">
@@ -928,7 +976,7 @@ function renderTargetAverage(h, m){
     } else {
       const r = results;
       const scenarioRows = r.scenarios.map(s=>`
-        <tr><td>${fmtMoney(s.price)}</td><td>${s.sharesNeeded}</td><td>${fmtMoney(s.cost)}</td><td>${fmtMoney(s.newAvgPrice)}</td></tr>
+        <tr><td data-label="Buy Price">${fmtMoney(s.price)}</td><td data-label="Shares Needed">${s.sharesNeeded}</td><td data-label="Total Cost">${fmtMoney(s.cost)}</td><td data-label="Resulting Average">${fmtMoney(s.newAvgPrice)}</td></tr>
       `).join('');
       resultsHtml = `
       <div style="margin-top:24px;">
@@ -995,13 +1043,13 @@ function renderOpportunity(h, m){
     const bestIdx = results.reduce((best,r,i,arr)=> r.newAvgPrice < arr[best].newAvgPrice ? i : best, 0);
     const tableRows = results.map((r,i)=>`
       <tr class="${i===bestIdx?'recommended-row':''}">
-        <td>${i===bestIdx?'<span class="recommended-tag">Best</span>':''}Scenario ${i+1}</td>
-        <td>${fmtMoney(r.price)}</td>
-        <td>${r.shares}</td>
-        <td>${fmtMoney(r.investment)}</td>
-        <td>${r.newTotalShares}</td>
-        <td>${fmtMoney(r.newAvgPrice)}</td>
-        <td class="${pctClass(r.newReturnPct)}">${fmtPct(r.newReturnPct)}</td>
+        <td data-label="Scenario">${i===bestIdx?'<span class="recommended-tag">Best</span>':''}Scenario ${i+1}</td>
+        <td data-label="Buy Price">${fmtMoney(r.price)}</td>
+        <td data-label="Shares">${r.shares}</td>
+        <td data-label="Investment">${fmtMoney(r.investment)}</td>
+        <td data-label="New Total Shares">${r.newTotalShares}</td>
+        <td data-label="New Average Price">${fmtMoney(r.newAvgPrice)}</td>
+        <td data-label="New Return %" class="${pctClass(r.newReturnPct)}">${fmtPct(r.newReturnPct)}</td>
       </tr>`).join('');
     resultsHtml = `
     <div style="margin-top:24px;">
@@ -1026,7 +1074,7 @@ function renderOpportunity(h, m){
     <div class="card" style="padding:18px;">
       <div class="section-title"><span class="step-num">2</span> Build Scenarios to Compare</div>
       <div class="scenario-list" id="scenarioList">${rowsHtml}</div>
-      <div style="display:flex;gap:10px;">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
         <button type="button" class="btn btn-sm" id="addScenarioRow">+ Add Scenario</button>
         <button type="button" class="btn btn-primary btn-sm" id="compareScenariosBtn">📊 Compare Scenarios</button>
       </div>
@@ -1200,11 +1248,6 @@ function attachHandlers(){
       render();
     });
   }
-  document.querySelectorAll('[data-download-pdf]').forEach(btn=> btn.addEventListener('click', ()=>{
-    const el = document.getElementById(btn.dataset.downloadPdf);
-    const filename = btn.dataset.pdfname || 'analysis.pdf';
-    downloadElementAsPDF(el, filename, btn);
-  }));
 
   /* Fixed Budget form */
   const fbForm = document.getElementById('fbForm');
@@ -1301,6 +1344,12 @@ function attachHandlers(){
     state.opResults = results;
     render();
   });
+
+  document.querySelectorAll('[data-download-pdf]').forEach(btn=> btn.addEventListener('click', ()=>{
+    const el = document.getElementById(btn.dataset.downloadPdf);
+    const filename = btn.dataset.pdfname || 'analysis.pdf';
+    downloadElementAsPDF(el, filename, btn);
+  }));
 
   /* Import / Export */
   const exportBtn = document.getElementById('exportBtn');
